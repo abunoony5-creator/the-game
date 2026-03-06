@@ -1,0 +1,1673 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>a game</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+  <style>
+    :root {
+      --bg: #fff6f5;
+      --bg-2: #ffe9e2;
+      --card: rgba(255,255,255,.68);
+      --text: #4a3240;
+      --muted: #8f6d7b;
+      --pink: #f6cbd8;
+      --pink-2: #f4b7c8;
+      --peach: #ffd2be;
+      --rose: #c98f84;
+      --rose-gold: #d8a39a;
+      --rose-deep: #ad6f67;
+      --line: rgba(201,143,132,.28);
+      --shadow: 0 18px 40px rgba(201,143,132,.18);
+      --success: #6c9d7d;
+      --danger: #8f4757;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      width: 100%;
+      min-height: 100%;
+      background:
+        radial-gradient(circle at top left, rgba(246,203,216,.65), transparent 32%),
+        radial-gradient(circle at bottom right, rgba(255,210,190,.7), transparent 30%),
+        linear-gradient(135deg, #fff8f6 0%, #fff0ee 45%, #ffe7e2 100%);
+      color: var(--text);
+      font-family: 'Nunito', sans-serif;
+      overflow-x: hidden;
+    }
+    body.shake { animation: shake 0.18s linear 10; }
+    @keyframes shake {
+      0% { transform: translate(0,0); }
+      25% { transform: translate(8px,-3px); }
+      50% { transform: translate(-8px,4px); }
+      75% { transform: translate(6px,2px); }
+      100% { transform: translate(0,0); }
+    }
+    .screen {
+      display: none;
+      min-height: 100vh;
+      width: 100%;
+      padding: 28px;
+      position: relative;
+      align-items: center;
+      justify-content: center;
+    }
+    .screen.active { display: flex; }
+    .shell {
+      width: min(980px, 100%);
+      max-width: 100%;
+      margin: 0 auto;
+    }
+    .card {
+      width: 100%;
+      background: var(--card);
+      backdrop-filter: blur(18px);
+      border: 1px solid rgba(255,255,255,.6);
+      border-radius: 34px;
+      box-shadow: var(--shadow);
+      padding: clamp(22px, 3vw, 34px);
+      position: relative;
+      overflow: hidden;
+    }
+    .card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(140deg, rgba(255,255,255,.35), rgba(255,255,255,0));
+      pointer-events: none;
+    }
+    .welcome {
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      min-height: 88vh;
+    }
+    .name {
+      font-family: 'Baloo 2', cursive;
+      font-size: clamp(4rem, 11vw, 7rem);
+      line-height: .9;
+      margin: 0;
+      color: #8c5869;
+      text-shadow: 0 10px 24px rgba(201,143,132,.17);
+      letter-spacing: .02em;
+    }
+    .subline {
+      margin: 0;
+      font-style: italic;
+      color: var(--muted);
+      font-size: clamp(1rem, 2.2vw, 1.2rem);
+    }
+    .arrow-btn, .btn, .answer-btn, .mini-btn, .submit-btn {
+      border: none;
+      cursor: pointer;
+      font-family: inherit;
+      transition: transform .18s ease, box-shadow .18s ease, background .18s ease, color .18s ease;
+    }
+    .arrow-btn {
+      width: 74px;
+      height: 74px;
+      border-radius: 999px;
+      font-size: 2rem;
+      background: linear-gradient(135deg, var(--pink), var(--peach));
+      color: var(--rose-deep);
+      box-shadow: 0 14px 30px rgba(201,143,132,.22);
+      margin-top: 10px;
+    }
+    .arrow-btn:hover, .btn:hover, .mini-btn:hover, .submit-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 16px 30px rgba(201,143,132,.22);
+    }
+    .quiz-layout { display: grid; gap: 20px; }
+    .progress-wrap { margin-bottom: 18px; }
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      color: var(--muted);
+      font-weight: 700;
+      margin-bottom: 10px;
+      font-size: .95rem;
+    }
+    .progress-bar {
+      width: 100%;
+      height: 14px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.75);
+      border: 1px solid rgba(201,143,132,.18);
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--pink-2), var(--rose-gold), var(--peach));
+      transition: width .3s ease;
+    }
+    .question-card { display: grid; gap: 18px; }
+    .question-icon {
+      width: 76px;
+      height: 76px;
+      border-radius: 24px;
+      display: grid;
+      place-items: center;
+      font-size: 2rem;
+      background: linear-gradient(135deg, rgba(246,203,216,.85), rgba(255,210,190,.85));
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.45);
+    }
+    .question-title {
+      margin: 0;
+      font-family: 'Baloo 2', cursive;
+      font-size: clamp(1.5rem, 3vw, 2.2rem);
+      line-height: 1.06;
+    }
+    .answers { display: grid; gap: 12px; }
+    .answer-btn {
+      width: 100%;
+      text-align: left;
+      padding: 16px 18px;
+      font-size: 1rem;
+      border-radius: 20px;
+      background: rgba(255,255,255,.8);
+      color: var(--text);
+      border: 1px solid rgba(201,143,132,.18);
+      font-weight: 700;
+    }
+    .answer-btn:hover { transform: translateY(-1px); }
+    .answer-btn.selected {
+      background: linear-gradient(135deg, rgba(246,203,216,.95), rgba(255,210,190,.95));
+      border-color: rgba(173,111,103,.28);
+      color: var(--rose-deep);
+      box-shadow: 0 10px 24px rgba(201,143,132,.18);
+    }
+    .next-wrap { display: flex; justify-content: flex-end; margin-top: 8px; }
+    .btn, .mini-btn, .submit-btn {
+      padding: 14px 22px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, var(--pink), var(--peach));
+      color: var(--rose-deep);
+      font-weight: 800;
+      font-size: 1rem;
+      box-shadow: 0 10px 24px rgba(201,143,132,.18);
+    }
+    .btn[disabled], .mini-btn[disabled], .submit-btn[disabled] {
+      opacity: .6; cursor: not-allowed; transform: none; box-shadow: none;
+    }
+    .result-card {
+      display: grid;
+      gap: 14px;
+      text-align: center;
+      padding: 10px 0 0;
+    }
+    .result-badge {
+      width: fit-content;
+      margin: 0 auto;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.75);
+      color: var(--rose-deep);
+      font-size: .92rem;
+      font-weight: 800;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+    }
+    .result-name {
+      margin: 0;
+      font-family: 'Baloo 2', cursive;
+      font-size: clamp(2rem, 5vw, 3rem);
+      line-height: .95;
+    }
+    .result-copy {
+      margin: 0 auto;
+      color: var(--muted);
+      max-width: 600px;
+      font-size: 1.05rem;
+    }
+    .game-shell { display: grid; gap: 18px; }
+    .title-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 18px;
+      border-radius: 22px;
+      background: linear-gradient(135deg, rgba(246,203,216,.85), rgba(255,210,190,.85));
+      color: var(--rose-deep);
+      font-weight: 800;
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.42);
+    }
+    .title-banner strong {
+      font-family: 'Baloo 2', cursive;
+      font-size: clamp(1.35rem, 2.4vw, 1.9rem);
+      line-height: 1;
+    }
+    .game-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      color: var(--muted);
+      font-weight: 800;
+    }
+    .meta-pill {
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.76);
+      border: 1px solid rgba(201,143,132,.15);
+    }
+    canvas.main-canvas {
+      width: 100%;
+      max-width: 100%;
+      display: block;
+      border-radius: 26px;
+      background: linear-gradient(180deg, rgba(255,255,255,.92), rgba(255,243,239,.9));
+      border: 1px solid rgba(201,143,132,.18);
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.35);
+      touch-action: manipulation;
+    }
+    .instructions { color: var(--muted); font-weight: 700; margin: 0; }
+    .center { text-align: center; }
+    .hidden { display: none !important; }
+    .guess-wrap, .spot-wrap, .trivia-wrap, .email-wrap, .win-wrap { display: grid; gap: 18px; }
+    .input-row { display: flex; gap: 12px; flex-wrap: wrap; }
+    input[type="text"], input[type="email"] {
+      flex: 1 1 280px;
+      border: 1px solid rgba(201,143,132,.22);
+      background: rgba(255,255,255,.86);
+      border-radius: 18px;
+      padding: 16px 18px;
+      font: inherit;
+      color: var(--text);
+      outline: none;
+    }
+    input:focus {
+      border-color: rgba(173,111,103,.5);
+      box-shadow: 0 0 0 4px rgba(246,203,216,.35);
+    }
+    .word-box {
+      font-family: 'Baloo 2', cursive;
+      font-size: clamp(2rem, 6vw, 3.6rem);
+      text-align: center;
+      letter-spacing: .12em;
+      padding: 18px;
+      border-radius: 24px;
+      background: rgba(255,255,255,.76);
+      border: 1px solid rgba(201,143,132,.16);
+    }
+    .status { color: var(--muted); font-weight: 800; }
+    .feedback {
+      padding: 14px 16px;
+      border-radius: 18px;
+      font-weight: 800;
+      display: none;
+    }
+    .feedback.show { display: block; }
+    .feedback.good { background: rgba(108,157,125,.12); color: var(--success); }
+    .feedback.bad { background: rgba(143,71,87,.1); color: var(--danger); }
+    .grid-board {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(58px, 1fr));
+      gap: 12px;
+    }
+    .grid-item {
+      aspect-ratio: 1;
+      border-radius: 18px;
+      background: rgba(255,255,255,.82);
+      border: 1px solid rgba(201,143,132,.18);
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      padding: 8px;
+      transition: transform .16s ease, box-shadow .16s ease;
+    }
+    .grid-item:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 24px rgba(201,143,132,.16);
+    }
+    .grid-item svg, .grid-item canvas { width: 100%; height: 100%; }
+    .trivia-option {
+      display: block;
+      width: 100%;
+      text-align: left;
+      padding: 16px 18px;
+      border-radius: 20px;
+      background: rgba(255,255,255,.82);
+      border: 1px solid rgba(201,143,132,.18);
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .trivia-option.selected {
+      background: linear-gradient(135deg, rgba(246,203,216,.92), rgba(255,210,190,.92));
+      color: var(--rose-deep);
+    }
+    .email-title, .win-title {
+      margin: 0;
+      text-align: center;
+      font-family: 'Baloo 2', cursive;
+      font-size: clamp(2.6rem, 7vw, 5rem);
+      line-height: .92;
+      color: #8c5869;
+    }
+    .email-card, .win-card {
+      max-width: 760px;
+      margin: 0 auto;
+      text-align: center;
+    }
+    .mystery-box {
+      padding: 22px;
+      border-radius: 24px;
+      background: linear-gradient(135deg, rgba(246,203,216,.35), rgba(255,210,190,.35));
+      border: 1px solid rgba(201,143,132,.18);
+      font-weight: 800;
+      color: var(--rose-deep);
+    }
+    .note { color: var(--muted); font-size: 1.02rem; margin: 0; }
+    .trophy-wrap { display: grid; place-items: center; margin: 12px 0; }
+    #trophyCanvas { width: min(240px, 70vw); height: auto; display: block; }
+    .confetti-layer, .jumpscare-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 40;
+    }
+    .jumpscare-layer {
+      background: rgba(14,3,8,.94);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transition: opacity .18s ease;
+    }
+    .jumpscare-layer.show {
+      display: flex;
+      opacity: 1;
+      pointer-events: auto;
+    }
+    #jumpscareCanvas {
+      width: min(92vw, 900px);
+      height: min(82vh, 700px);
+      border-radius: 24px;
+      filter: drop-shadow(0 0 30px rgba(255,64,64,.24));
+    }
+    .dance-options {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+    }
+    .dance-option {
+      border-radius: 22px;
+      border: 1px solid rgba(201,143,132,.18);
+      background: rgba(255,255,255,.8);
+      padding: 12px;
+      cursor: pointer;
+      transition: transform .16s ease, box-shadow .16s ease, background .16s ease;
+    }
+    .dance-option.selected {
+      background: linear-gradient(135deg, rgba(246,203,216,.9), rgba(255,210,190,.85));
+      box-shadow: 0 10px 24px rgba(201,143,132,.16);
+    }
+    .dance-option canvas {
+      width: 100%;
+      height: 130px;
+      display: block;
+      border-radius: 16px;
+      background: linear-gradient(180deg, rgba(255,250,249,.95), rgba(255,241,236,.95));
+    }
+    .dance-label {
+      margin-top: 10px;
+      font-weight: 800;
+      text-align: center;
+      color: var(--text);
+    }
+    .tiny { font-size: .9rem; color: var(--muted); }
+    @media (max-width: 720px) {
+      .screen { padding: 18px; }
+      .title-banner { flex-direction: column; align-items: flex-start; }
+      .grid-board { grid-template-columns: repeat(4, 1fr); }
+      .input-row { flex-direction: column; }
+      .submit-btn, .btn { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div id="confettiLayer" class="confetti-layer"></div>
+  <div id="jumpscareLayer" class="jumpscare-layer">
+    <canvas id="jumpscareCanvas" width="900" height="700"></canvas>
+  </div>
+
+  <section id="screenWelcome" class="screen active">
+    <div class="shell welcome">
+      <h1 class="name">Liana.</h1>
+      <p class="subline">something's waiting for you. if you dare.</p>
+      <button class="arrow-btn" id="startBtn" aria-label="Start">→</button>
+    </div>
+  </section>
+
+  <section id="screenQuiz" class="screen">
+    <div class="shell">
+      <div class="card quiz-layout">
+        <div class="progress-wrap">
+          <div class="progress-meta">
+            <span id="progressLabel">question 1 of 15</span>
+            <span id="progressPercent">7%</span>
+          </div>
+          <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+        </div>
+        <div id="quizContent"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="screenGames" class="screen">
+    <div class="shell">
+      <div class="card game-shell">
+        <div class="title-banner">
+          <strong id="gameTitle">Level 1</strong>
+          <span id="gameSubtitle">ready?</span>
+        </div>
+        <div class="game-meta" id="gameMeta"></div>
+        <div id="gameContent"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="screenEmail" class="screen">
+    <div class="shell">
+      <div class="card email-card email-wrap">
+        <h2 class="email-title">you made it.</h2>
+        <p class="note">one more move.</p>
+        <div class="input-row">
+          <input id="emailInput" type="email" placeholder="email address" autocomplete="email" />
+          <button id="sendEmailBtn" class="submit-btn">submit</button>
+        </div>
+        <div id="emailStatus" class="status center"></div>
+        <div class="tiny center">email delivery needs your EmailJS public key, service ID, and template ID placed in the config inside the file.</div>
+      </div>
+    </div>
+  </section>
+
+  <section id="screenWin" class="screen">
+    <div class="shell">
+      <div class="card win-card win-wrap">
+        <h2 class="win-title">you won.</h2>
+        <div class="trophy-wrap">
+          <canvas id="trophyCanvas" width="260" height="220"></canvas>
+        </div>
+        <div class="mystery-box">your prize is real. something very specific. very blush. very you.</div>
+        <p class="note">check your email. everything you need to claim it is waiting there.</p>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    const screens = {
+      welcome: document.getElementById('screenWelcome'),
+      quiz: document.getElementById('screenQuiz'),
+      games: document.getElementById('screenGames'),
+      email: document.getElementById('screenEmail'),
+      win: document.getElementById('screenWin')
+    };
+
+    const CONFIG = {
+      emailjsPublicKey: 'YOUR_EMAILJS_PUBLIC_KEY',
+      emailjsServiceId: 'YOUR_SERVICE_ID',
+      emailjsTemplateId: 'YOUR_TEMPLATE_ID'
+    };
+
+    const resultInfo = {
+      queen: {
+        title: 'The Gamer Queen',
+        copy: 'bold, chaotic, impossible to ignore. somehow winning, vibing, and causing just enough trouble all at once.'
+      },
+      chill: {
+        title: 'The Chill Explorer',
+        copy: 'quiet confidence, soft chaos, and a habit of wandering into the exact right place at the exact right time.'
+      },
+      competitive: {
+        title: 'The Competitive Spirit',
+        copy: 'you lock in fast, play to win, and somehow turn even harmless fun into a full event.'
+      },
+      aesthetic: {
+        title: 'The Aesthetic Gamer',
+        copy: 'taste first, precision second, mystery always. every setup choice looks accidental and perfect.'
+      }
+    };
+
+    const questions = [
+      { icon: '🛏️', text: 'Minecraft Bedwars — someone is rushing your bed. what do you do?', type: 'buttons', answers: [
+        { text: 'build up fast and fight back', result: 'competitive' },
+        { text: 'panic-buy blocks immediately', result: 'queen' },
+        { text: 'scream and run', result: 'chill' },
+        { text: "pretend I wasn't even playing", result: 'aesthetic' }
+      ]},
+      { icon: '👻', text: 'be honest. roblox scary games — yes or no?', type: 'buttons', answers: [
+        { text: 'yes I love them', result: 'competitive' },
+        { text: 'I play them but scream the whole time', result: 'queen' },
+        { text: 'only if a friend is there', result: 'chill' },
+        { text: 'absolutely not never', result: 'aesthetic' }
+      ]},
+      { icon: '⛏️', text: 'your Minecraft base aesthetic is:', type: 'buttons', answers: [
+        { text: 'cozy cottage with flowers', result: 'aesthetic' },
+        { text: 'massive medieval castle', result: 'competitive' },
+        { text: 'underground bunker', result: 'queen' },
+        { text: 'dirt house no shame', result: 'chill' }
+      ]},
+      { icon: '🎮', text: "what's your go-to Roblox genre?", type: 'buttons', answers: [
+        { text: 'dress-up and roleplay', result: 'aesthetic' },
+        { text: 'obbies all day', result: 'competitive' },
+        { text: 'simulator grinding', result: 'queen' },
+        { text: 'pvp and battles', result: 'competitive' }
+      ]},
+      { icon: '🌙', text: "you're spiraling at 2am. you:", type: 'buttons', answers: [
+        { text: 'open ChatGPT', result: 'queen' },
+        { text: 'text your best friend', result: 'chill' },
+        { text: 'journal it out', result: 'aesthetic' },
+        { text: 'doom scroll until you pass out', result: 'queen' }
+      ]},
+      { icon: '🤖', text: 'what would you use AI for if no one was watching?', type: 'buttons', answers: [
+        { text: 'rewrite a text to sound less unhinged', result: 'aesthetic' },
+        { text: 'pros and cons list for a dumb decision', result: 'competitive' },
+        { text: "ask it if I'm overreacting", result: 'chill' },
+        { text: "have it write an apology I don't mean", result: 'queen' }
+      ]},
+      { icon: '🔍', text: 'someone reads your search history. you:', type: 'buttons', answers: [
+        { text: 'I have nothing to hide', result: 'chill' },
+        { text: 'mild embarrassment', result: 'aesthetic' },
+        { text: 'full panic mode', result: 'queen' },
+        { text: 'I clear it daily for a reason', result: 'competitive' }
+      ]},
+      { icon: '✨', text: 'your ideal gaming setup vibe:', type: 'buttons', answers: [
+        { text: 'cozy with fairy lights', result: 'aesthetic' },
+        { text: 'dark room one monitor chaos', result: 'queen' },
+        { text: 'aesthetically pleasing at all costs', result: 'aesthetic' },
+        { text: 'whatever works', result: 'chill' }
+      ]},
+      { icon: '🌀', text: 'you get transported into a fantasy world. where do you end up?', type: 'buttons', answers: [
+        { text: 'Bridgerton', result: 'aesthetic' },
+        { text: 'Super Mario', result: 'chill' },
+        { text: 'Fortnite', result: 'competitive' },
+        { text: 'Stardew Valley', result: 'chill' },
+        { text: 'Dress to Impress', result: 'queen' }
+      ]},
+      { icon: '😈', text: "if you were a video game villain you'd be:", type: 'buttons', answers: [
+        { text: 'a Creeper — no warning just destruction', result: 'queen' },
+        { text: 'Slenderman — silent and terrifying', result: 'aesthetic' },
+        { text: 'Nightmare Moon — dramatic and powerful', result: 'queen' },
+        { text: 'Jinx — chaotic and unpredictable', result: 'competitive' },
+        { text: "Thanos — convinced I'm right", result: 'competitive' }
+      ]},
+      { icon: '🧿', text: 'pick your game sidekick:', type: 'buttons', answers: [
+        { text: 'a raccoon that steals your items and apologizes', result: 'queen' },
+        { text: 'a floating eyeball that gives unsolicited opinions', result: 'competitive' },
+        { text: "a ghost that only shows up when you're losing", result: 'aesthetic' },
+        { text: 'a sentient backpack that judges your decisions', result: 'competitive' },
+        { text: 'a small horse that does nothing but is always there', result: 'chill' }
+      ]},
+      { icon: '🍟', text: 'your go-to snack when gaming or doing homework:', type: 'buttons', answers: [
+        { text: 'hot cheetos and milk', result: 'queen' },
+        { text: 'cereal any time any day', result: 'chill' },
+        { text: 'mac n cheese', result: 'aesthetic' },
+        { text: 'steak I eat well', result: 'competitive' },
+        { text: 'McDonalds always McDonalds', result: 'queen' }
+      ]},
+      { icon: '⚠️', text: "you're playing a horror game and a jumpscare happens. your reaction:", type: 'buttons', jumpAfter: true, answers: [
+        { text: "I don't even flinch I'm built different", result: 'competitive' },
+        { text: 'scream but recover immediately', result: 'queen' },
+        { text: 'throw my controller or keyboard', result: 'queen' },
+        { text: 'close the game and never return', result: 'chill' }
+      ]},
+      { icon: '🕺', text: 'you just won. pick your victory dance:', type: 'dance', answers: [
+        { text: 'The Floss', result: 'queen', dance: 'floss' },
+        { text: 'The Griddy', result: 'competitive', dance: 'griddy' },
+        { text: 'The Carlton', result: 'aesthetic', dance: 'carlton' },
+        { text: 'The Worm', result: 'chill', dance: 'worm' }
+      ]},
+      { icon: '💻', text: 'if you could add ONE thing to your gaming setup right now what would it be?', type: 'buttons', answers: [
+        { text: 'VR headset — enter a whole new world', result: 'chill' },
+        { text: 'a brand new computer — no more lag ever', result: 'competitive' },
+        { text: 'Xbox — just different enough to be exciting', result: 'queen' },
+        { text: 'PS5 — the one everyone fights over', result: 'queen' },
+        { text: 'a second monitor — game AND have 47 tabs open', result: 'aesthetic' }
+      ]}
+    ];
+
+    const triviaQuestions = [
+      { q: 'Which block is needed to craft a crafting table in Minecraft?', options: ['Stone', 'Wood planks', 'Iron ingot', 'Glass'], answer: 1 },
+      { q: 'Roblox is best described as:', options: ['A single horror game', 'A game platform with user-made experiences', 'A console brand', 'A Minecraft mod'], answer: 1 },
+      { q: 'In Fortnite, the storm usually does what?', options: ['Gives extra shield', 'Shrinks the safe area', 'Turns off weapons', 'Starts a new map'], answer: 1 },
+      { q: 'What does FPS usually mean in gaming?', options: ['Fast Power Setting', 'Frames Per Second', 'Final Play Session', 'Full Player Speed'], answer: 1 },
+      { q: 'In Minecraft Bedwars, protecting your bed mainly matters because:', options: ['It gives more diamonds', 'It keeps your inventory safe', 'You can respawn while it survives', 'It spawns villagers'], answer: 2 }
+    ];
+
+    const scrambleWords = ['MINECRAFT', 'ROBLOX', 'FORTNITE', 'STARDEW', 'CREEPER'];
+
+    const state = {
+      quizIndex: 0,
+      quizAnswers: [],
+      resultCounts: { queen: 0, chill: 0, competitive: 0, aesthetic: 0 },
+      finalResult: null,
+      currentGame: 0,
+      danceLoops: [],
+      confettiRunning: false
+    };
+
+    function showScreen(name) {
+      Object.values(screens).forEach(screen => screen.classList.remove('active'));
+      screens[name].classList.add('active');
+      if (name === 'win') {
+        drawTrophy();
+        startConfetti();
+      }
+    }
+
+    function updateProgress() {
+      const total = questions.length;
+      const current = Math.min(state.quizIndex + 1, total);
+      const pct = Math.round((current / total) * 100);
+      document.getElementById('progressLabel').textContent = state.quizIndex < total ? `question ${current} of ${total}` : 'result';
+      document.getElementById('progressPercent').textContent = `${Math.min(pct, 100)}%`;
+      document.getElementById('progressFill').style.width = `${Math.min(pct, 100)}%`;
+    }
+
+    function renderQuiz() {
+      updateProgress();
+      const container = document.getElementById('quizContent');
+      if (state.quizIndex >= questions.length) {
+        const info = resultInfo[state.finalResult];
+        container.innerHTML = `
+          <div class="result-card">
+            <div class="result-badge">personality result</div>
+            <h2 class="result-name">${info.title}</h2>
+            <p class="result-copy">${info.copy}</p>
+            <div class="next-wrap" style="justify-content:center;margin-top:12px;">
+              <button class="btn" id="resultContinue">ok →</button>
+            </div>
+          </div>
+        `;
+        document.getElementById('resultContinue').addEventListener('click', () => {
+          showScreen('games');
+          startMiniGames();
+        });
+        return;
+      }
+
+      const q = questions[state.quizIndex];
+      const saved = state.quizAnswers[state.quizIndex];
+      let answerHTML = '';
+
+      if (q.type === 'dance') {
+        answerHTML = `<div class="dance-options">${q.answers.map((a, i) => `
+          <div class="dance-option ${saved === i ? 'selected' : ''}" data-index="${i}">
+            <canvas id="danceCanvas${i}" width="180" height="130"></canvas>
+            <div class="dance-label">${a.text}</div>
+          </div>
+        `).join('')}</div>`;
+      } else {
+        answerHTML = `<div class="answers">${q.answers.map((a, i) => `
+          <button class="answer-btn ${saved === i ? 'selected' : ''}" data-index="${i}">${a.text}</button>
+        `).join('')}</div>`;
+      }
+
+      container.innerHTML = `
+        <div class="question-card">
+          <div class="question-icon">${q.icon}</div>
+          <h2 class="question-title">${q.text}</h2>
+          ${answerHTML}
+          <div class="next-wrap ${saved == null ? 'hidden' : ''}" id="nextWrap">
+            <button class="btn" id="nextQuestionBtn">Next</button>
+          </div>
+        </div>
+      `;
+
+      if (q.type === 'dance') {
+        initDanceCanvases(q.answers);
+        container.querySelectorAll('.dance-option').forEach(el => {
+          el.addEventListener('click', () => {
+            container.querySelectorAll('.dance-option').forEach(x => x.classList.remove('selected'));
+            el.classList.add('selected');
+            state.quizAnswers[state.quizIndex] = Number(el.dataset.index);
+            document.getElementById('nextWrap').classList.remove('hidden');
+          });
+        });
+      } else {
+        container.querySelectorAll('.answer-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            container.querySelectorAll('.answer-btn').forEach(x => x.classList.remove('selected'));
+            btn.classList.add('selected');
+            state.quizAnswers[state.quizIndex] = Number(btn.dataset.index);
+            document.getElementById('nextWrap').classList.remove('hidden');
+          });
+        });
+      }
+
+      document.getElementById('nextQuestionBtn').addEventListener('click', async () => {
+        const selected = state.quizAnswers[state.quizIndex];
+        if (selected == null) return;
+        const answer = q.answers[selected];
+        if (answer?.result) state.resultCounts[answer.result]++;
+
+        if (q.jumpAfter) {
+          await triggerJumpscare();
+        }
+
+        state.quizIndex++;
+        if (state.quizIndex >= questions.length) {
+          state.finalResult = computeResult();
+        }
+        renderQuiz();
+      });
+    }
+
+    function computeResult() {
+      const order = ['queen', 'chill', 'competitive', 'aesthetic'];
+      let best = order[0];
+      let score = -1;
+      order.forEach(key => {
+        if (state.resultCounts[key] > score) {
+          best = key;
+          score = state.resultCounts[key];
+        }
+      });
+      return best;
+    }
+
+    function initDanceCanvases(answers) {
+      stopDanceLoops();
+      answers.forEach((ans, i) => {
+        const canvas = document.getElementById(`danceCanvas${i}`);
+        const ctx = canvas.getContext('2d');
+        let frame = 0;
+        const loop = () => {
+          frame += 1;
+          drawDanceFrame(ctx, canvas.width, canvas.height, ans.dance, frame / 10);
+          const id = requestAnimationFrame(loop);
+          state.danceLoops[i] = id;
+        };
+        loop();
+      });
+    }
+
+    function stopDanceLoops() {
+      state.danceLoops.forEach(id => cancelAnimationFrame(id));
+      state.danceLoops = [];
+    }
+
+    function drawDanceFrame(ctx, w, h, dance, t) {
+      ctx.clearRect(0, 0, w, h);
+      const bg = ctx.createLinearGradient(0, 0, 0, h);
+      bg.addColorStop(0, '#fffaf8');
+      bg.addColorStop(1, '#ffefe8');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = 'rgba(216,163,154,.18)';
+      ctx.fillRect(0, h - 18, w, 18);
+
+      const cx = w / 2;
+      const ground = h - 18;
+      let headX = cx, headY = 30, bodyTilt = 0;
+      let la1, la2, ra1, ra2, ll1, ll2, rl1, rl2;
+
+      if (dance === 'floss') {
+        const sway = Math.sin(t * 2.5) * 18;
+        headX = cx + sway * 0.15;
+        headY = 28 + Math.sin(t * 2.5) * 2;
+        bodyTilt = Math.sin(t * 2.5) * 0.12;
+        la1 = { x: cx - 10 - sway, y: 56 }; la2 = { x: cx - 36 - sway, y: 44 };
+        ra1 = { x: cx + 10 + sway, y: 56 }; ra2 = { x: cx + 34 + sway, y: 72 };
+        ll1 = { x: cx - 8, y: 88 }; ll2 = { x: cx - 14 + sway * 0.1, y: 112 };
+        rl1 = { x: cx + 8, y: 88 }; rl2 = { x: cx + 14 - sway * 0.1, y: 112 };
+      } else if (dance === 'griddy') {
+        const bounce = Math.abs(Math.sin(t * 2.2)) * 8;
+        headY = 28 + bounce * 0.3;
+        bodyTilt = 0.08;
+        la1 = { x: cx - 10, y: 54 }; la2 = { x: cx - 28, y: 70 - bounce };
+        ra1 = { x: cx + 10, y: 54 }; ra2 = { x: cx + 30, y: 46 + bounce };
+        ll1 = { x: cx - 6, y: 88 }; ll2 = { x: cx - 20 - bounce, y: 114 };
+        rl1 = { x: cx + 6, y: 88 }; rl2 = { x: cx + 22 + bounce, y: 106 - bounce * 0.3 };
+      } else if (dance === 'carlton') {
+        const swing = Math.sin(t * 3) * 16;
+        headX = cx + Math.sin(t * 1.5) * 5;
+        la1 = { x: cx - 10, y: 54 }; la2 = { x: cx - 28, y: 54 + swing };
+        ra1 = { x: cx + 10, y: 54 }; ra2 = { x: cx + 34, y: 54 - swing };
+        ll1 = { x: cx - 8, y: 88 }; ll2 = { x: cx - 16 + swing * 0.25, y: 112 };
+        rl1 = { x: cx + 8, y: 88 }; rl2 = { x: cx + 16 - swing * 0.25, y: 112 };
+      } else {
+        const wave = Math.sin(t * 3);
+        headX = cx + 12 + wave * 18;
+        headY = 72 - Math.abs(wave) * 18;
+        la1 = { x: cx + wave * 10, y: 80 }; la2 = { x: cx - 24 + wave * 10, y: 92 };
+        ra1 = { x: cx + 18 + wave * 8, y: 84 }; ra2 = { x: cx + 46 + wave * 8, y: 92 };
+        ll1 = { x: cx - 28, y: 96 }; ll2 = { x: cx - 12, y: 108 };
+        rl1 = { x: cx + 6, y: 96 }; rl2 = { x: cx + 34, y: 104 };
+      }
+
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = '#8c5869';
+      ctx.lineWidth = 5;
+
+      ctx.beginPath();
+      ctx.arc(headX, headY, 12, 0, Math.PI * 2);
+      ctx.stroke();
+
+      const bodyTop = { x: cx, y: 42 };
+      const bodyBottom = { x: cx + Math.sin(bodyTilt) * 6, y: 86 };
+      drawLimb(ctx, bodyTop.x, bodyTop.y, bodyBottom.x, bodyBottom.y);
+      drawLimb(ctx, cx, 56, la1.x, la1.y);
+      drawLimb(ctx, la1.x, la1.y, la2.x, la2.y);
+      drawLimb(ctx, cx, 56, ra1.x, ra1.y);
+      drawLimb(ctx, ra1.x, ra1.y, ra2.x, ra2.y);
+      drawLimb(ctx, bodyBottom.x, bodyBottom.y, ll1.x, ll1.y);
+      drawLimb(ctx, ll1.x, ll1.y, ll2.x, ll2.y);
+      drawLimb(ctx, bodyBottom.x, bodyBottom.y, rl1.x, rl1.y);
+      drawLimb(ctx, rl1.x, rl1.y, rl2.x, rl2.y);
+
+      ctx.strokeStyle = 'rgba(140,88,105,.18)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(18, ground);
+      ctx.lineTo(w - 18, ground);
+      ctx.stroke();
+    }
+
+    function drawLimb(ctx, x1, y1, x2, y2) {
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+    }
+
+    async function triggerJumpscare() {
+      const layer = document.getElementById('jumpscareLayer');
+      const canvas = document.getElementById('jumpscareCanvas');
+      const ctx = canvas.getContext('2d');
+      drawJumpscareFace(ctx, canvas.width, canvas.height, 0);
+      layer.classList.add('show');
+      document.body.classList.add('shake');
+      playScreech();
+      let frame = 0;
+      const anim = setInterval(() => {
+        frame += 1;
+        drawJumpscareFace(ctx, canvas.width, canvas.height, frame / 4);
+      }, 40);
+      await new Promise(r => setTimeout(r, 2000));
+      clearInterval(anim);
+      layer.classList.remove('show');
+      document.body.classList.remove('shake');
+    }
+
+    function drawJumpscareFace(ctx, w, h, t) {
+      ctx.clearRect(0, 0, w, h);
+      const grad = ctx.createRadialGradient(w/2, h/2, 40, w/2, h/2, w/1.5);
+      grad.addColorStop(0, '#5d1018');
+      grad.addColorStop(0.5, '#23070c');
+      grad.addColorStop(1, '#040102');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+
+      const pulse = Math.sin(t * 1.8) * 10;
+      ctx.save();
+      ctx.translate(w/2, h/2 + pulse * 0.4);
+      ctx.scale(1.02 + Math.sin(t) * 0.02, 1.02 + Math.cos(t * 1.2) * 0.02);
+
+      ctx.fillStyle = '#d4c0b9';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 220, 260, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#1f0408';
+      ctx.beginPath();
+      ctx.ellipse(-78, -40, 54, 70, -0.25, 0, Math.PI * 2);
+      ctx.ellipse(78, -40, 54, 70, 0.25, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#ff4b58';
+      ctx.beginPath();
+      ctx.arc(-76, -34, 16 + Math.sin(t*3)*3, 0, Math.PI * 2);
+      ctx.arc(76, -34, 16 + Math.cos(t*3)*3, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = '#47070f';
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.moveTo(-108, 72);
+      ctx.quadraticCurveTo(0, 170 + pulse, 108, 72);
+      ctx.stroke();
+
+      ctx.fillStyle = '#2d0208';
+      ctx.beginPath();
+      ctx.moveTo(-106, 78);
+      ctx.quadraticCurveTo(0, 194 + pulse, 106, 78);
+      ctx.quadraticCurveTo(0, 112, -106, 78);
+      ctx.fill();
+
+      ctx.fillStyle = '#f8f2f0';
+      for (let i = 0; i < 8; i++) {
+        const x = -88 + i * 24;
+        ctx.beginPath();
+        ctx.moveTo(x, 80);
+        ctx.lineTo(x + 10, 118);
+        ctx.lineTo(x + 20, 80);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function playScreech() {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      const duration = 1.2;
+      const buffer = ctx.createBuffer(1, ctx.sampleRate * duration, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < data.length; i++) {
+        const t = i / ctx.sampleRate;
+        const env = Math.exp(-t * 3.2);
+        data[i] = ((Math.random() * 2 - 1) * 0.8 + Math.sin(2 * Math.PI * (440 + t * 900) * t) * 0.2) * env;
+      }
+      const source = ctx.createBufferSource();
+      source.buffer = buffer;
+      const gain = ctx.createGain();
+      gain.gain.value = 0.18;
+      source.connect(gain).connect(ctx.destination);
+      source.start();
+      source.stop(ctx.currentTime + duration);
+    }
+
+    function startMiniGames() {
+      state.currentGame = 0;
+      loadGame(0);
+    }
+
+    const gameContent = document.getElementById('gameContent');
+    const gameTitle = document.getElementById('gameTitle');
+    const gameSubtitle = document.getElementById('gameSubtitle');
+    const gameMeta = document.getElementById('gameMeta');
+
+    function setGameHeader(title, subtitle, pills = []) {
+      gameTitle.textContent = title;
+      gameSubtitle.textContent = subtitle;
+      gameMeta.innerHTML = pills.map(p => `<span class="meta-pill">${p}</span>`).join('');
+    }
+
+    function nextGame() {
+      state.currentGame++;
+      if (state.currentGame >= 5) {
+        showScreen('email');
+      } else {
+        loadGame(state.currentGame);
+      }
+    }
+
+    function loadGame(index) {
+      if (index === 0) return runnerGame();
+      if (index === 1) return tapReactionGame();
+      if (index === 2) return guessWordGame();
+      if (index === 3) return spotItGame();
+      if (index === 4) return triviaGame();
+    }
+
+    function showGameIntro(name, subtitle, detail, startFn) {
+      setGameHeader(name, subtitle, detail);
+      gameContent.innerHTML = `
+        <div class="center">
+          <p class="instructions">${subtitle}</p>
+          <button class="mini-btn" id="startMiniGame">start</button>
+        </div>
+      `;
+      document.getElementById('startMiniGame').onclick = startFn;
+    }
+
+    function showRetry(message, retryFn) {
+      gameContent.innerHTML += `
+        <div class="center" style="margin-top:12px;">
+          <p class="instructions">${message}</p>
+          <button class="mini-btn" id="retryBtn">retry</button>
+        </div>
+      `;
+      document.getElementById('retryBtn').onclick = retryFn;
+    }
+
+    function showAdvance(message) {
+      gameContent.innerHTML += `
+        <div class="center" style="margin-top:12px;">
+          <p class="instructions">${message}</p>
+          <button class="mini-btn" id="advanceBtn">next →</button>
+        </div>
+      `;
+      document.getElementById('advanceBtn').onclick = nextGame;
+    }
+
+    function runnerGame() {
+      showGameIntro('Game 1 — Runner', 'jump. survive. keep moving.', ['goal: 100 points', 'lives: 3', 'space / tap'], () => {
+        setGameHeader('Game 1 — Runner', 'jump. survive. keep moving.', ['goal: 100 points', 'lives: 3', 'space / tap']);
+        gameContent.innerHTML = `
+          <canvas id="runnerCanvas" class="main-canvas" width="920" height="360"></canvas>
+          <p class="instructions center">press Space or tap the canvas to jump.</p>
+        `;
+
+        const canvas = document.getElementById('runnerCanvas');
+        const ctx = canvas.getContext('2d');
+        let running = true;
+        let score = 0;
+        let lives = 3;
+        let speed = 5;
+        const player = { x: 110, y: 0, w: 32, h: 46, vy: 0, grounded: true };
+        const groundY = 280;
+        const obstacles = [];
+        const clouds = Array.from({ length: 4 }, (_, i) => ({ x: i * 220 + 80, y: 40 + (i % 2) * 25, s: 1 + (i % 3) * 0.15 }));
+        const trees = Array.from({ length: 6 }, (_, i) => ({ x: i * 180 + 40 }));
+        let spawnTimer = 0;
+
+        function jump() {
+          if (player.grounded) {
+            player.vy = -12.5;
+            player.grounded = false;
+          }
+        }
+        const keyHandler = (e) => { if (e.code === 'Space') { e.preventDefault(); jump(); } };
+        window.addEventListener('keydown', keyHandler);
+        canvas.addEventListener('pointerdown', jump);
+
+        function spawnObstacle() {
+          const tall = Math.random() > 0.45;
+          obstacles.push({ x: canvas.width + 30, y: groundY - (tall ? 62 : 38), w: tall ? 34 : 28, h: tall ? 62 : 38, hit: false });
+        }
+
+        function collide(a, b) {
+          return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+        }
+
+        function drawPixelRect(x, y, w, h, color) {
+          ctx.fillStyle = color;
+          for (let py = y; py < y + h; py += 6) {
+            for (let px = x; px < x + w; px += 6) {
+              ctx.fillRect(px, py, 5, 5);
+            }
+          }
+        }
+
+        function drawScene() {
+          const sky = ctx.createLinearGradient(0, 0, 0, canvas.height);
+          sky.addColorStop(0, '#fff8f5');
+          sky.addColorStop(.55, '#ffe8df');
+          sky.addColorStop(1, '#ffd9c8');
+          ctx.fillStyle = sky;
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+          clouds.forEach(cloud => {
+            cloud.x -= speed * 0.25;
+            if (cloud.x < -80) cloud.x = canvas.width + 50;
+            ctx.fillStyle = 'rgba(255,255,255,.82)';
+            const y = cloud.y;
+            const x = cloud.x;
+            ctx.fillRect(x, y, 40 * cloud.s, 18 * cloud.s);
+            ctx.fillRect(x + 16 * cloud.s, y - 10 * cloud.s, 26 * cloud.s, 18 * cloud.s);
+            ctx.fillRect(x + 28 * cloud.s, y + 3 * cloud.s, 30 * cloud.s, 18 * cloud.s);
+          });
+
+          trees.forEach(tree => {
+            tree.x -= speed * 0.7;
+            if (tree.x < -50) tree.x = canvas.width + Math.random() * 140;
+            drawPixelRect(tree.x + 14, groundY - 64, 16, 46, '#9a6d5f');
+            drawPixelRect(tree.x, groundY - 104, 46, 46, '#7ea57e');
+            drawPixelRect(tree.x + 8, groundY - 126, 30, 24, '#90ba90');
+          });
+
+          drawPixelRect(0, groundY, canvas.width, 80, '#d3a28f');
+          drawPixelRect(0, groundY + 40, canvas.width, 40, '#c48973');
+        }
+
+        function drawPlayer() {
+          drawPixelRect(player.x, player.y, player.w, player.h, '#8c5869');
+          drawPixelRect(player.x + 6, player.y + 6, 8, 8, '#fff6f2');
+          drawPixelRect(player.x + 18, player.y + 6, 8, 8, '#fff6f2');
+        }
+
+        function drawObstacles() {
+          obstacles.forEach(ob => {
+            drawPixelRect(ob.x, ob.y, ob.w, ob.h, '#6f8f6b');
+            drawPixelRect(ob.x + 6, ob.y + 8, ob.w - 12, Math.max(8, ob.h - 16), '#82a97e');
+          });
+        }
+
+        function loop() {
+          if (!running) return;
+          requestAnimationFrame(loop);
+          score += 0.22;
+          speed = Math.min(10, 5 + score / 50);
+          spawnTimer -= 1;
+          if (spawnTimer <= 0) {
+            spawnObstacle();
+            spawnTimer = 70 + Math.random() * 45;
+          }
+
+          player.vy += 0.7;
+          player.y += player.vy;
+          if (player.y >= groundY - player.h) {
+            player.y = groundY - player.h;
+            player.vy = 0;
+            player.grounded = true;
+          }
+
+          obstacles.forEach(ob => ob.x -= speed);
+          for (let i = obstacles.length - 1; i >= 0; i--) {
+            const ob = obstacles[i];
+            if (ob.x + ob.w < -40) obstacles.splice(i, 1);
+          }
+
+          obstacles.forEach(ob => {
+            if (!ob.hit && collide(player, ob)) {
+              ob.hit = true;
+              lives -= 1;
+            }
+          });
+
+          drawScene();
+          drawObstacles();
+          drawPlayer();
+
+          ctx.fillStyle = '#8c5869';
+          ctx.font = '800 20px Nunito';
+          ctx.fillText(`score: ${Math.floor(score)}`, 20, 30);
+          ctx.fillText(`lives: ${lives}`, 20, 58);
+
+          if (lives <= 0) {
+            running = false;
+            window.removeEventListener('keydown', keyHandler);
+            gameContent.innerHTML += '<p class="instructions center">you wiped out.</p>';
+            showRetry('one more try.', runnerGame);
+            return;
+          }
+
+          if (score >= 100) {
+            running = false;
+            window.removeEventListener('keydown', keyHandler);
+            showAdvance('path clear.');
+          }
+        }
+        loop();
+      });
+    }
+
+    function tapReactionGame() {
+      showGameIntro('Game 2 — Tap Reaction', 'hit each target before it disappears.', ['goal: 15 hits', 'gets faster (but fair)'], () => {
+        setGameHeader('Game 2 — Tap Reaction', 'hit each target before it disappears.', ['goal: 15 hits', 'mobile friendly']);
+        gameContent.innerHTML = `
+          <canvas id="tapCanvas" class="main-canvas" width="920" height="520"></canvas>
+          <p class="instructions center">tap or click the target before it fades.</p>
+        `;
+        const canvas = document.getElementById('tapCanvas');
+        const ctx = canvas.getContext('2d');
+        let hits = 0;
+        let misses = 0;
+        let lifespan = 1800;
+        let target = null;
+        let timeout = null;
+        let over = false;
+
+        function spawn() {
+          if (over) return;
+          const r = 42;
+          target = {
+            x: 80 + Math.random() * (canvas.width - 160),
+            y: 80 + Math.random() * (canvas.height - 160),
+            r
+          };
+          clearTimeout(timeout);
+          timeout = setTimeout(() => {
+            misses++;
+            if (misses >= 5) end(false);
+            else {
+              lifespan = Math.max(700, lifespan - 40);
+              spawn();
+            }
+          }, lifespan);
+        }
+
+        function draw() {
+          if (over) return;
+          requestAnimationFrame(draw);
+          const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+          grad.addColorStop(0, '#fff9f7');
+          grad.addColorStop(1, '#ffeae3');
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.fillStyle = '#8c5869';
+          ctx.font = '800 22px Nunito';
+          ctx.fillText(`hits: ${hits}/15`, 22, 34);
+          ctx.fillText(`misses: ${misses}/5`, 22, 64);
+          if (target) {
+            ctx.beginPath();
+            ctx.fillStyle = 'rgba(246,203,216,.95)';
+            ctx.arc(target.x, target.y, target.r + 20, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.fillStyle = '#d8a39a';
+            ctx.arc(target.x, target.y, target.r + 8, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.fillStyle = '#fff7f5';
+            ctx.arc(target.x, target.y, target.r - 10, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        function end(win) {
+          over = true;
+          clearTimeout(timeout);
+          target = null;
+          if (win) showAdvance('too fast.');
+          else showRetry('missed the moment.', tapReactionGame);
+        }
+
+        canvas.addEventListener('pointerdown', (e) => {
+          if (!target || over) return;
+          const rect = canvas.getBoundingClientRect();
+          const scaleX = canvas.width / rect.width;
+          const scaleY = canvas.height / rect.height;
+          const x = (e.clientX - rect.left) * scaleX;
+          const y = (e.clientY - rect.top) * scaleY;
+          const d = Math.hypot(x - target.x, y - target.y);
+          if (d <= target.r + 20) {
+            hits++;
+            lifespan = Math.max(650, lifespan - 35);
+            clearTimeout(timeout);
+            if (hits >= 15) end(true);
+            else spawn();
+          }
+        });
+
+        spawn();
+        draw();
+      });
+    }
+
+    function guessWordGame() {
+      showGameIntro('Game 3 — Guess the Word', 'unscramble the words.', ['5 rounds', 'need 3 correct'], () => {
+        setGameHeader('Game 3 — Guess the Word', 'unscramble the words.', ['5 rounds', 'need 3 correct']);
+        let round = 0;
+        let correct = 0;
+        let order = scrambleWords.map(w => ({ word: w, scramble: shuffleWord(w) }));
+
+        function renderRound() {
+          if (round >= order.length) {
+            if (correct >= 3) {
+              gameContent.innerHTML = '<p class="instructions center">you cracked it.</p>';
+              showAdvance('keep going.');
+            } else {
+              gameContent.innerHTML = '<p class="instructions center">not quite.</p>';
+              showRetry('try the words again.', guessWordGame);
+            }
+            return;
+          }
+
+          const current = order[round];
+          gameContent.innerHTML = `
+            <div class="guess-wrap">
+              <div class="word-box">${current.scramble}</div>
+              <div class="input-row">
+                <input id="guessInput" type="text" placeholder="type the word" autocomplete="off" />
+                <button id="guessSubmit" class="submit-btn">submit</button>
+              </div>
+              <div class="status center">round ${round + 1} of 5 • correct: ${correct}</div>
+              <div id="guessFeedback" class="feedback"></div>
+            </div>
+          `;
+          const input = document.getElementById('guessInput');
+          const btn = document.getElementById('guessSubmit');
+          const feed = document.getElementById('guessFeedback');
+          const submit = () => {
+            const val = input.value.trim().toUpperCase();
+            const good = val === current.word;
+            if (good) correct++;
+            feed.className = `feedback show ${good ? 'good' : 'bad'}`;
+            feed.textContent = good ? 'correct.' : `the word was ${current.word}.`;
+            btn.disabled = true;
+            input.disabled = true;
+            setTimeout(() => { round++; renderRound(); }, 950);
+          };
+          btn.onclick = submit;
+          input.addEventListener('keydown', e => { if (e.key === 'Enter') submit(); });
+          input.focus();
+        }
+        renderRound();
+      });
+    }
+
+    function shuffleWord(word) {
+      const arr = word.split('');
+      let shuffled = arr.slice();
+      do {
+        for (let i = shuffled.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+        }
+      } while (shuffled.join('') === word);
+      return shuffled.join('');
+    }
+
+    function spotItGame() {
+      showGameIntro('Game 4 — Spot It', 'find the duplicate.', ['8 rounds', 'need 6 correct'], () => {
+        setGameHeader('Game 4 — Spot It', 'find the duplicate.', ['8 rounds', 'need 6 correct']);
+        let round = 0;
+        let score = 0;
+        const shapes = ['circle', 'triangle', 'diamond', 'star', 'heart', 'moon', 'bolt', 'drop'];
+
+        function drawShape(canvas, type) {
+          const ctx = canvas.getContext('2d');
+          const w = canvas.width, h = canvas.height;
+          ctx.clearRect(0, 0, w, h);
+          ctx.strokeStyle = '#8c5869';
+          ctx.fillStyle = 'rgba(246,203,216,.65)';
+          ctx.lineWidth = 5;
+          ctx.lineJoin = 'round';
+          ctx.lineCap = 'round';
+          ctx.translate(w/2, h/2);
+          ctx.beginPath();
+          if (type === 'circle') ctx.arc(0, 0, 24, 0, Math.PI * 2);
+          if (type === 'triangle') { ctx.moveTo(0, -28); ctx.lineTo(28, 20); ctx.lineTo(-28, 20); ctx.closePath(); }
+          if (type === 'diamond') { ctx.moveTo(0, -30); ctx.lineTo(26, 0); ctx.lineTo(0, 30); ctx.lineTo(-26, 0); ctx.closePath(); }
+          if (type === 'star') drawStar(ctx, 0, 0, 12, 28, 5);
+          if (type === 'heart') { ctx.moveTo(0, 24); ctx.bezierCurveTo(34, 0, 28, -30, 0, -10); ctx.bezierCurveTo(-28, -30, -34, 0, 0, 24); }
+          if (type === 'moon') { ctx.arc(-3, 0, 24, 0.4, Math.PI*1.6); ctx.arc(12, -3, 24, Math.PI*1.45, 0.55, true); }
+          if (type === 'bolt') { ctx.moveTo(-8, -30); ctx.lineTo(12, -8); ctx.lineTo(2, -8); ctx.lineTo(12, 30); ctx.lineTo(-12, 4); ctx.lineTo(-1, 4); ctx.closePath(); }
+          if (type === 'drop') { ctx.moveTo(0, -30); ctx.bezierCurveTo(28, -2, 22, 30, 0, 30); ctx.bezierCurveTo(-22, 30, -28, -2, 0, -30); }
+          ctx.fill();
+          ctx.stroke();
+          ctx.setTransform(1,0,0,1,0,0);
+        }
+
+        function renderRound() {
+          if (round >= 8) {
+            if (score >= 6) {
+              gameContent.innerHTML = '<p class="instructions center">you caught it.</p>';
+              showAdvance('almost there.');
+            } else {
+              gameContent.innerHTML = '<p class="instructions center">the pattern slipped away.</p>';
+              showRetry('try spotting it again.', spotItGame);
+            }
+            return;
+          }
+
+          const picks = [];
+          while (picks.length < 7) {
+            const type = shapes[Math.floor(Math.random() * shapes.length)];
+            if (!picks.includes(type)) picks.push(type);
+          }
+          const dup = picks[Math.floor(Math.random() * picks.length)];
+          const full = [...picks, dup].sort(() => Math.random() - 0.5);
+          gameContent.innerHTML = `
+            <div class="spot-wrap">
+              <div class="grid-board">${full.map((shape, i) => `<button class="grid-item" data-index="${i}"><canvas width="82" height="82" id="shapeCanvas${i}"></canvas></button>`).join('')}</div>
+              <div class="status center">round ${round + 1} of 8 • score: ${score}</div>
+              <div id="spotFeedback" class="feedback"></div>
+            </div>
+          `;
+          full.forEach((shape, i) => drawShape(document.getElementById(`shapeCanvas${i}`), shape));
+          const positions = {};
+          let duplicateIndices = [];
+          full.forEach((shape, i) => {
+            if (positions[shape] != null) duplicateIndices = [positions[shape], i];
+            else positions[shape] = i;
+          });
+          const feed = document.getElementById('spotFeedback');
+          document.querySelectorAll('.grid-item').forEach(btn => {
+            btn.onclick = () => {
+              const chosen = Number(btn.dataset.index);
+              const good = duplicateIndices.includes(chosen);
+              if (good) score++;
+              feed.className = `feedback show ${good ? 'good' : 'bad'}`;
+              feed.textContent = good ? 'correct.' : 'not that one.';
+              setTimeout(() => { round++; renderRound(); }, 700);
+            };
+          });
+        }
+        renderRound();
+      });
+    }
+
+    function drawStar(ctx, cx, cy, inner, outer, points) {
+      let rot = Math.PI / 2 * 3;
+      const step = Math.PI / points;
+      ctx.moveTo(cx, cy - outer);
+      for (let i = 0; i < points; i++) {
+        ctx.lineTo(cx + Math.cos(rot) * outer, cy + Math.sin(rot) * outer);
+        rot += step;
+        ctx.lineTo(cx + Math.cos(rot) * inner, cy + Math.sin(rot) * inner);
+        rot += step;
+      }
+      ctx.closePath();
+    }
+
+    function triviaGame() {
+      showGameIntro('Game 5 — Trivia', 'last gate.', ['5 questions', 'need 3 correct'], () => {
+        setGameHeader('Game 5 — Trivia', 'last gate.', ['5 questions', 'need 3 correct']);
+        let index = 0;
+        let score = 0;
+        let selected = null;
+
+        function renderQ() {
+          if (index >= triviaQuestions.length) {
+            if (score >= 3) {
+              gameContent.innerHTML = '<p class="instructions center">you got through.</p>';
+              showAdvance('done.');
+            } else {
+              gameContent.innerHTML = '<p class="instructions center">close, but not enough.</p>';
+              showRetry('take trivia again.', triviaGame);
+            }
+            return;
+          }
+          const q = triviaQuestions[index];
+          gameContent.innerHTML = `
+            <div class="trivia-wrap">
+              <h3 class="question-title" style="font-size:1.7rem;">${q.q}</h3>
+              <div class="answers">${q.options.map((opt, i) => `<button class="trivia-option" data-index="${i}">${opt}</button>`).join('')}</div>
+              <div class="status center">question ${index + 1} of 5 • score: ${score}</div>
+              <div class="next-wrap hidden" id="triviaNextWrap"><button class="btn" id="triviaNextBtn">Next</button></div>
+            </div>
+          `;
+          document.querySelectorAll('.trivia-option').forEach(btn => {
+            btn.onclick = () => {
+              document.querySelectorAll('.trivia-option').forEach(b => b.classList.remove('selected'));
+              btn.classList.add('selected');
+              selected = Number(btn.dataset.index);
+              document.getElementById('triviaNextWrap').classList.remove('hidden');
+            };
+          });
+          document.getElementById('triviaNextBtn').onclick = () => {
+            if (selected === q.answer) score++;
+            selected = null;
+            index++;
+            renderQ();
+          };
+        }
+        renderQ();
+      });
+    }
+
+    function drawTrophy() {
+      const canvas = document.getElementById('trophyCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width, h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+      const grad = ctx.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, '#ffd8cf');
+      grad.addColorStop(1, '#d8a39a');
+      ctx.fillStyle = grad;
+      ctx.strokeStyle = '#8c5869';
+      ctx.lineWidth = 6;
+      ctx.lineJoin = 'round';
+
+      ctx.beginPath();
+      ctx.moveTo(85, 36);
+      ctx.lineTo(175, 36);
+      ctx.quadraticCurveTo(170, 96, 145, 120);
+      ctx.lineTo(145, 138);
+      ctx.lineTo(115, 138);
+      ctx.lineTo(115, 120);
+      ctx.quadraticCurveTo(90, 96, 85, 36);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(85, 48);
+      ctx.quadraticCurveTo(42, 46, 42, 84);
+      ctx.quadraticCurveTo(44, 116, 78, 112);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(175, 48);
+      ctx.quadraticCurveTo(218, 46, 218, 84);
+      ctx.quadraticCurveTo(216, 116, 182, 112);
+      ctx.stroke();
+
+      ctx.fillRect(108, 138, 44, 30);
+      ctx.strokeRect(108, 138, 44, 30);
+      ctx.fillRect(84, 168, 92, 22);
+      ctx.strokeRect(84, 168, 92, 22);
+
+      ctx.fillStyle = '#fff7f3';
+      ctx.beginPath();
+      ctx.arc(130, 82, 22, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#8c5869';
+      ctx.font = '800 28px "Baloo 2"';
+      ctx.textAlign = 'center';
+      ctx.fillText('★', 130, 92);
+    }
+
+    function startConfetti() {
+      if (state.confettiRunning) return;
+      state.confettiRunning = true;
+      const layer = document.getElementById('confettiLayer');
+      const canvas = document.createElement('canvas');
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      layer.innerHTML = '';
+      layer.appendChild(canvas);
+      const ctx = canvas.getContext('2d');
+      const pieces = Array.from({ length: 150 }, () => ({
+        x: Math.random() * canvas.width,
+        y: Math.random() * -canvas.height,
+        w: 6 + Math.random() * 8,
+        h: 12 + Math.random() * 12,
+        vy: 2 + Math.random() * 3,
+        vx: -1 + Math.random() * 2,
+        rot: Math.random() * Math.PI,
+        vr: -0.08 + Math.random() * 0.16,
+        color: ['#f6cbd8', '#ffd2be', '#d8a39a', '#fff7f3'][Math.floor(Math.random() * 4)]
+      }));
+
+      function loop() {
+        if (!state.confettiRunning) return;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        pieces.forEach(p => {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.rot += p.vr;
+          if (p.y > canvas.height + 20) {
+            p.y = -20;
+            p.x = Math.random() * canvas.width;
+          }
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.w/2, -p.h/2, p.w, p.h);
+          ctx.restore();
+        });
+        requestAnimationFrame(loop);
+      }
+      loop();
+      window.addEventListener('resize', () => {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+      });
+    }
+
+    async function handleEmailSubmit() {
+      const input = document.getElementById('emailInput');
+      const status = document.getElementById('emailStatus');
+      const btn = document.getElementById('sendEmailBtn');
+      const email = input.value.trim();
+      if (!email || !/^\S+@\S+\.\S+$/.test(email)) {
+        status.textContent = 'enter a valid email.';
+        return;
+      }
+
+      btn.disabled = true;
+      input.disabled = true;
+      status.textContent = 'sending...';
+
+      try {
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF();
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(20);
+        doc.text('Congratulations Liana!', 20, 30);
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(14);
+        const lines = doc.splitTextToSize(
+          'You won a prize. You will need to wait until April 1st to claim it.',
+          170
+        );
+        doc.text(lines, 20, 48);
+        const pdfBase64 = doc.output('datauristring').split(',')[1];
+
+        if (CONFIG.emailjsPublicKey.startsWith('YOUR_') || CONFIG.emailjsServiceId.startsWith('YOUR_') || CONFIG.emailjsTemplateId.startsWith('YOUR_')) {
+          status.textContent = 'PDF created. add your EmailJS keys in the file to send automatically.';
+          const blob = doc.output('blob');
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'liana-prize.pdf';
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(url), 1500);
+          btn.disabled = false;
+          input.disabled = false;
+          return;
+        }
+
+        emailjs.init({ publicKey: CONFIG.emailjsPublicKey });
+        await emailjs.send(CONFIG.emailjsServiceId, CONFIG.emailjsTemplateId, {
+          to_email: email,
+          message: 'Congratulations Liana! You won a prize. You will need to wait until April 1st to claim it.',
+          attachment_name: 'liana-prize.pdf',
+          attachment_base64: pdfBase64
+        });
+
+        status.textContent = 'sent.';
+        setTimeout(() => {
+          showScreen('win');
+        }, 800);
+      } catch (err) {
+        console.error(err);
+        status.textContent = 'something interrupted the send. try again.';
+        btn.disabled = false;
+        input.disabled = false;
+      }
+    }
+
+    document.getElementById('startBtn').addEventListener('click', () => {
+      showScreen('quiz');
+      renderQuiz();
+    });
+
+    document.getElementById('sendEmailBtn').addEventListener('click', handleEmailSubmit);
+
+    renderQuiz();
+  </script>
+</body>
+</html>
